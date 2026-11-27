@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Triangle Collage Generator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="stage">
+    <canvas id="collage-canvas" aria-label="Generative triangle collage"></canvas>
+    <div class="hud" role="toolbar" aria-label="Collage controls">
+      <button id="regen-btn" class="hud-btn" type="button" title="Regenerate collage (R)">
+        <kbd>R</kbd>
+        <span>Regenerate</span>
+      </button>
+      <span class="hud-sep" aria-hidden="true"></span>
+      <button id="less-btn" class="hud-btn" type="button" title="Fewer triangles (-)">
+        <kbd>-</kbd>
+      </button>
+      <span id="count-label" class="hud-count" aria-live="polite" title="Triangle count">0</span>
+      <button id="more-btn" class="hud-btn" type="button" title="More triangles (+)">
+        <kbd>+</kbd>
+      </button>
+      <span class="hud-sep" aria-hidden="true"></span>
+      <label class="hud-slider" title="Border space around edges">
+        <span>Border</span>
+        <input id="border-slider" type="range" min="0" max="15" step="1" value="6" aria-label="Border space percentage" />
+        <span id="border-value" class="hud-count">6%</span>
+      </label>
+      <span class="hud-sep" aria-hidden="true"></span>
+      <button id="zoom-btn" class="hud-btn" type="button" title="Zoom into random grid area (Z)">
+        <kbd>Z</kbd>
+        <span>Zoom</span>
+      </button>
+      <button id="reset-zoom-btn" class="hud-btn" type="button" title="Reset zoom (0 / Esc)" hidden>
+        <kbd>0</kbd>
+        <span>Reset</span>
+      </button>
+      <span class="hud-sep" aria-hidden="true"></span>
+      <button id="auto-btn" class="hud-btn" type="button" aria-pressed="true" title="Toggle auto-mode (A)">
+        <kbd>A</kbd>
+        <span>Auto</span>
+      </button>
+      <span class="hud-sep" aria-hidden="true"></span>
+      <button id="save-btn" class="hud-btn" type="button" title="Save as PNG (S)">
+        <kbd>S</kbd>
+        <span>Save</span>
+      </button>
+      <span class="hud-sep" aria-hidden="true"></span>
+      <button id="hide-btn" class="hud-btn" type="button" title="Hide controls (H)">
+        <kbd>H</kbd>
+      </button>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
