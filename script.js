@@ -433,6 +433,9 @@
         zoomRandom();
         scheduleNextAutoStep(rand(4500, 6800));
       } else {
+        if (Math.random() < 0.45) {
+          updateBorder(randInt(0, 15), false);
+        }
         regenerate();
       }
     }, delayMs);
@@ -483,14 +486,14 @@
     render();
   }
 
-  function updateBorder(newPercent) {
+  function updateBorder(newPercent, applyToCurrent = true) {
     const clamped = Math.max(0, Math.min(15, newPercent));
     const newMargin = clamped / 100;
     borderRatio = newMargin;
     if (borderSlider) borderSlider.value = String(clamped);
     if (borderValue) borderValue.textContent = `${clamped}%`;
 
-    if (currentArtwork) {
+    if (applyToCurrent && currentArtwork) {
       const { cols, rows, marginX, marginY } = currentArtwork.grid;
       const oldSpanX = 1 - marginX * 2;
       const oldSpanY = 1 - marginY * 2;

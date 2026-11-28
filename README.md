@@ -16,7 +16,7 @@ Each generated piece combines:
 
 ## How It Behaves
 
-- **Auto mode on by default**: When the page loads, Auto mode is active. The app displays a collage, smoothly zooms into 0–3 random grid cells in sequence, and then generates a fresh composition on a meditative cadence.
+- **Auto mode on by default**: When the page loads, Auto mode is active. The app displays a collage, smoothly zooms into 0–3 random grid cells in sequence, and then generates a fresh composition (occasionally varying the border width) on a meditative cadence.
 - **Auto-hiding HUD & cursor**: After **2 seconds** without mouse movement, the floating control bar and the mouse cursor automatically disappear for an unobstructed view. Moving the mouse brings both back (unless you manually hid the HUD with `H`).
 - **Interactive collage**: You can click and drag any triangle on the canvas to lift it above its neighbors and reposition it; on release, it snaps cleanly to the nearest grid cell within the border bounds.
 - **Responsive**: Resizing the window re-renders the current artwork crisply at the new dimensions.
