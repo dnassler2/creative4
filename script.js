@@ -71,6 +71,9 @@
   let hudIdleTimerId = null;
   let hudManuallyHidden = false;
   const HUD_IDLE_DELAY_MS = 2000;
+  const MAX_HISTORY = 150;
+  let history = [];
+  let historyIndex = -1;
 
   const rand = (min, max) => Math.random() * (max - min) + min;
   const randInt = (min, max) => Math.floor(rand(min, max + 1));
@@ -399,8 +402,70 @@
     animateCameraTo({ scale: 1, cx: 0.5, cy: 0.5 });
   }
 
+  function cloneArtwork(art) {
+    return {
+      palette: art.palette,
+      mode: art.mode,
+      grid: { ...art.grid },
+      triangles: art.triangles.map((tri) => ({
+        color: tri.color,
+        shadow: tri.shadow,
+        points: tri.points.map(([x, y]) => [x, y]),
+      })),
+    };
+  }
+
+  function pushHistory(art) {
+    if (!art) return;
+    if (historyIndex < history.length - 1) {
+      history = history.slice(0, historyIndex + 1);
+    }
+    history.push(cloneArtwork(art));
+    if (history.length > MAX_HISTORY) {
+      history.shift();
+    }
+    historyIndex = history.length - 1;
+  }
+
+  function syncCurrentHistory() {
+    if (currentArtwork && historyIndex >= 0 && historyIndex < history.length) {
+      history[historyIndex] = cloneArtwork(currentArtwork);
+    }
+  }
+
+  function navigateHistory(delta) {
+    const nextIndex = historyIndex + delta;
+    if (nextIndex < 0 || nextIndex >= history.length) return;
+    historyIndex = nextIndex;
+    currentArtwork = cloneArtwork(history[historyIndex]);
+
+    const borderPct = Math.round(currentArtwork.grid.marginX * 100);
+    borderRatio = currentArtwork.grid.marginX;
+    if (borderSlider) borderSlider.value = String(borderPct);
+    if (borderValue) borderValue.textContent = `${borderPct}%`;
+
+    camera = { scale: 1, cx: 0.5, cy: 0.5 };
+    targetCamera = { scale: 1, cx: 0.5, cy: 0.5 };
+    if (zoomAnimId !== null) {
+      cancelAnimationFrame(zoomAnimId);
+      zoomAnimId = null;
+    }
+    if (resetZoomBtn) resetZoomBtn.hidden = true;
+
+    updateCountLabel();
+    render();
+    if (autoMode && delta < 0) {
+      autoMode = false;
+      if (autoBtn) autoBtn.setAttribute("aria-pressed", "false");
+      clearAutoTimer();
+    } else if (autoMode) {
+      planSceneAutoSteps();
+    }
+  }
+
   function regenerate() {
     currentArtwork = generateArtwork();
+    pushHistory(currentArtwork);
     camera = { scale: 1, cx: 0.5, cy: 0.5 };
     targetCamera = { scale: 1, cx: 0.5, cy: 0.5 };
     if (zoomAnimId !== null) {
@@ -466,6 +531,7 @@
       color: pick(currentArtwork.palette.colors),
       shadow: 0.95,
     });
+    syncCurrentHistory();
     updateCountLabel();
     render();
   }
@@ -473,6 +539,7 @@
   function removeTriangle() {
     if (!currentArtwork || currentArtwork.triangles.length <= 1) return;
     currentArtwork.triangles.pop();
+    syncCurrentHistory();
     updateCountLabel();
     render();
   }
@@ -501,6 +568,7 @@
       currentArtwork.grid.marginY = newMargin;
       currentArtwork.grid.stepW = newSpan / cols;
       currentArtwork.grid.stepH = newSpan / rows;
+      syncCurrentHistory();
       render();
     }
   }
@@ -651,6 +719,7 @@
     }
     dragState = null;
     canvas.classList.remove("is-dragging");
+    syncCurrentHistory();
     render();
   }
 
@@ -680,6 +749,12 @@
     } else if (e.key === "-" || e.key === "_" || e.key === "ArrowDown") {
       e.preventDefault();
       removeTriangle();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      navigateHistory(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      navigateHistory(1);
     } else if (e.key === "s" || e.key === "S") {
       e.preventDefault();
       savePng();
