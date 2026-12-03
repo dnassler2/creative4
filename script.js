@@ -11,6 +11,9 @@
   const resetZoomBtn = document.getElementById("reset-zoom-btn");
   const autoBtn = document.getElementById("auto-btn");
   const saveBtn = document.getElementById("save-btn");
+  const exportBtn = document.getElementById("export-btn");
+  const importBtn = document.getElementById("import-btn");
+  const importInput = document.getElementById("import-input");
   const hideBtn = document.getElementById("hide-btn");
   const hud = document.querySelector(".hud");
 
@@ -615,6 +618,97 @@
     }
   }
 
+  function isValidArtwork(art) {
+    return (
+      art &&
+      typeof art === "object" &&
+      art.palette &&
+      typeof art.palette.bg === "string" &&
+      art.grid &&
+      typeof art.grid.marginX === "number" &&
+      Array.isArray(art.triangles) &&
+      art.triangles.length > 0
+    );
+  }
+
+  function exportJson() {
+    if (!history.length) return;
+    const payload = {
+      version: 1,
+      historyIndex,
+      history,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.download = `triangle-collage-history-${Date.now()}.json`;
+    link.href = url;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function applyImportedData(data) {
+    let nextHistory = null;
+    let nextIndex = 0;
+
+    if (Array.isArray(data)) {
+      nextHistory = data.filter(isValidArtwork).slice(-MAX_HISTORY);
+      nextIndex = nextHistory.length - 1;
+    } else if (data && Array.isArray(data.history)) {
+      nextHistory = data.history.filter(isValidArtwork).slice(-MAX_HISTORY);
+      const rawIdx = typeof data.historyIndex === "number" ? data.historyIndex : nextHistory.length - 1;
+      nextIndex = Math.max(0, Math.min(nextHistory.length - 1, rawIdx));
+    } else if (isValidArtwork(data)) {
+      nextHistory = [data];
+      nextIndex = 0;
+    }
+
+    if (!nextHistory || !nextHistory.length) return false;
+
+    history = nextHistory.map(cloneArtwork);
+    historyIndex = nextIndex;
+    currentArtwork = cloneArtwork(history[historyIndex]);
+
+    const borderPct = Math.round(currentArtwork.grid.marginX * 100);
+    borderRatio = currentArtwork.grid.marginX;
+    if (borderSlider) borderSlider.value = String(borderPct);
+    if (borderValue) borderValue.textContent = `${borderPct}%`;
+
+    camera = { scale: 1, cx: 0.5, cy: 0.5 };
+    targetCamera = { scale: 1, cx: 0.5, cy: 0.5 };
+    if (zoomAnimId !== null) {
+      cancelAnimationFrame(zoomAnimId);
+      zoomAnimId = null;
+    }
+    if (resetZoomBtn) resetZoomBtn.hidden = true;
+
+    if (autoMode) {
+      autoMode = false;
+      if (autoBtn) autoBtn.setAttribute("aria-pressed", "false");
+      clearAutoTimer();
+    }
+
+    updateCountLabel();
+    render();
+    return true;
+  }
+
+  function importJsonFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        applyImportedData(parsed);
+      } catch {
+        // Ignore invalid JSON files
+      }
+    };
+    reader.readAsText(file);
+  }
+
   function savePng() {
     const link = document.createElement("a");
     link.download = `triangle-collage-${Date.now()}.png`;
@@ -758,6 +852,12 @@
     } else if (e.key === "s" || e.key === "S") {
       e.preventDefault();
       savePng();
+    } else if (e.key === "e" || e.key === "E") {
+      e.preventDefault();
+      exportJson();
+    } else if (e.key === "i" || e.key === "I") {
+      e.preventDefault();
+      if (importInput) importInput.click();
     } else if (e.key === "h" || e.key === "H") {
       e.preventDefault();
       toggleHud();
@@ -774,6 +874,25 @@
   resetZoomBtn.addEventListener("click", resetZoom);
   autoBtn.addEventListener("click", toggleAutoMode);
   saveBtn.addEventListener("click", savePng);
+  exportBtn.addEventListener("click", exportJson);
+  importBtn.addEventListener("click", () => {
+    if (importInput) importInput.click();
+  });
+  importInput.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    importJsonFile(file);
+    importInput.value = "";
+  });
+  window.addEventListener("dragover", (e) => {
+    e.preventDefault();
+  });
+  window.addEventListener("drop", (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    if (file && file.name.endsWith(".json")) {
+      importJsonFile(file);
+    }
+  });
   hideBtn.addEventListener("click", toggleHud);
 
   window.addEventListener("mousemove", handleMouseActivity);
