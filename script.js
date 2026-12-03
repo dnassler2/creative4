@@ -68,7 +68,6 @@
   let lastZoomFrame = 0;
   let autoMode = true;
   let autoTimerId = null;
-  let autoZoomsRemaining = 0;
   let hudIdleTimerId = null;
   let hudManuallyHidden = false;
   const HUD_IDLE_DELAY_MS = 2000;
@@ -428,22 +427,14 @@
     if (!autoMode) return;
     autoTimerId = setTimeout(() => {
       if (!autoMode) return;
-      if (autoZoomsRemaining > 0) {
-        autoZoomsRemaining -= 1;
-        zoomRandom();
-        scheduleNextAutoStep(rand(4500, 6800));
-      } else {
-        if (Math.random() < 0.45) {
-          updateBorder(randInt(0, 15), false);
-        }
-        regenerate();
+      if (Math.random() < 0.45) {
+        updateBorder(randInt(0, 15), false);
       }
+      regenerate();
     }, delayMs);
   }
 
   function planSceneAutoSteps() {
-    // Meditative cadence: 0, 1, 2, or 3 zooms within a scene before shifting
-    autoZoomsRemaining = pick([0, 1, 1, 2, 2, 3]);
     scheduleNextAutoStep(rand(5200, 8200));
   }
 
