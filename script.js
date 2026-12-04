@@ -10,6 +10,7 @@
   const zoomBtn = document.getElementById("zoom-btn");
   const resetZoomBtn = document.getElementById("reset-zoom-btn");
   const autoBtn = document.getElementById("auto-btn");
+  const bwBtn = document.getElementById("bw-btn");
   const saveBtn = document.getElementById("save-btn");
   const exportBtn = document.getElementById("export-btn");
   const importBtn = document.getElementById("import-btn");
@@ -26,36 +27,43 @@
       name: "Bauhaus Primary",
       bg: "#F3EFE4",
       colors: ["#D63A2F", "#1E4E8C", "#EBB629", "#1E1E1C", "#E87A48", "#3B7A57"],
+      bwColors: ["#A6A6A4", "#545452", "#E6E6E3", "#F5F5F3", "#C4C4C1", "#787875"],
     },
     {
       name: "Risograph Coral",
       bg: "#FAF3EB",
       colors: ["#FF5E4D", "#0E7C7B", "#F4B942", "#273043", "#F29CA3", "#3D5A80"],
+      bwColors: ["#B5B5B2", "#686866", "#EAEAE7", "#343432", "#D9D9D6", "#878784"],
     },
     {
       name: "Mid-Century Ochre",
       bg: "#EFE7DA",
       colors: ["#C86432", "#2E4057", "#D9A441", "#5E7461", "#8C3B2B", "#1F2421"],
+      bwColors: ["#A8A8A5", "#4D4D4B", "#DFDFDC", "#7C7C7A", "#636360", "#F2F2EF"],
     },
     {
       name: "Constructivist",
       bg: "#ECE6D8",
       colors: ["#C42B27", "#191919", "#6E6A61", "#D9822B", "#324A5F"],
+      bwColors: ["#B0B0AD", "#F5F5F2", "#757572", "#D8D8D5", "#464644"],
     },
     {
       name: "Cobalt & Vermilion",
       bg: "#F6F4EF",
       colors: ["#183A9E", "#E64833", "#F3C13A", "#78B7BB", "#1B1B1E", "#E98A7A"],
+      bwColors: ["#4F4F4D", "#A3A3A0", "#EBEBE8", "#C8C8C5", "#F4F4F1", "#7E7E7B"],
     },
     {
       name: "Nordic Studio",
       bg: "#F0EDE5",
       colors: ["#3D5A6C", "#C97B63", "#E2B15B", "#7A918D", "#2B2D42", "#D8A48F"],
+      bwColors: ["#5E5E5C", "#B0B0AD", "#E5E5E2", "#8C8C89", "#383836", "#CFCFCC"],
     },
     {
       name: "Forest & Clay",
       bg: "#F2ECE1",
       colors: ["#264653", "#2A9D8F", "#E9C46A", "#F4A261", "#E76F51", "#1D2D2B"],
+      bwColors: ["#484846", "#8A8A87", "#EAEAE7", "#CFCFCC", "#ADADAA", "#F2F2EF"],
     },
   ];
 
@@ -70,6 +78,7 @@
   let zoomAnimId = null;
   let lastZoomFrame = 0;
   let autoMode = true;
+  let bwMode = false;
   let autoTimerId = null;
   let hudIdleTimerId = null;
   let hudManuallyHidden = false;
@@ -283,6 +292,24 @@
   }
 
   /**
+   * Map a palette color to its black/white/grey equivalent when bwMode is active.
+   */
+  function getDisplayColor(color, palette) {
+    if (!bwMode) return color;
+    const idx = palette?.colors?.indexOf(color);
+    if (idx !== undefined && idx !== -1 && palette.bwColors?.[idx]) {
+      return palette.bwColors[idx];
+    }
+    // Fallback for imported custom colors: clamp luminance so pieces stay visible on #000000
+    const r = parseInt(color.slice(1, 3), 16);
+    const g = parseInt(color.slice(3, 5), 16);
+    const b = parseInt(color.slice(5, 7), 16);
+    const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+    const v = Math.max(42, Math.min(244, lum)).toString(16).padStart(2, "0");
+    return `#${v}${v}${v}`;
+  }
+
+  /**
    * Render the current collage onto the HiDPI canvas.
    */
   function render() {
@@ -296,8 +323,8 @@
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Paper background
-    ctx.fillStyle = currentArtwork.palette.bg;
+    // Background (black in B&W mode, palette paper tone in regular mode)
+    ctx.fillStyle = bwMode ? "#000000" : currentArtwork.palette.bg;
     ctx.fillRect(0, 0, width, height);
 
     // Draw each solid triangular shape with camera zoom/pan + subtle cut-paper shadow
@@ -309,7 +336,7 @@
     const minDim = Math.min(width, height);
     for (const tri of currentArtwork.triangles) {
       ctx.save();
-      ctx.shadowColor = "rgba(18, 16, 14, 0.14)";
+      ctx.shadowColor = bwMode ? "rgba(0, 0, 0, 0.5)" : "rgba(18, 16, 14, 0.14)";
       ctx.shadowBlur = Math.max(4, minDim * 0.012) * tri.shadow;
       ctx.shadowOffsetX = Math.max(1, minDim * 0.003) * tri.shadow;
       ctx.shadowOffsetY = Math.max(2, minDim * 0.005) * tri.shadow;
@@ -323,7 +350,7 @@
       });
       ctx.closePath();
 
-      ctx.fillStyle = tri.color;
+      ctx.fillStyle = getDisplayColor(tri.color, currentArtwork.palette);
       ctx.fill();
       ctx.restore();
     }
@@ -514,6 +541,12 @@
     } else {
       clearAutoTimer();
     }
+  }
+
+  function toggleBwMode() {
+    bwMode = !bwMode;
+    if (bwBtn) bwBtn.setAttribute("aria-pressed", String(bwMode));
+    render();
   }
 
   function addTriangle() {
@@ -834,6 +867,9 @@
     } else if (e.key === "a" || e.key === "A") {
       e.preventDefault();
       toggleAutoMode();
+    } else if (e.key === "b" || e.key === "B") {
+      e.preventDefault();
+      toggleBwMode();
     } else if (e.key === "0" || e.key === "Escape") {
       e.preventDefault();
       resetZoom();
@@ -873,6 +909,7 @@
   zoomBtn.addEventListener("click", zoomRandom);
   resetZoomBtn.addEventListener("click", resetZoom);
   autoBtn.addEventListener("click", toggleAutoMode);
+  bwBtn.addEventListener("click", toggleBwMode);
   saveBtn.addEventListener("click", savePng);
   exportBtn.addEventListener("click", exportJson);
   importBtn.addEventListener("click", () => {
